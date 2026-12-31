@@ -45,14 +45,18 @@ public class ObservabilityFilter implements Filter {
         String traceId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
         httpRes.setHeader("X-Trace-ID", traceId);
 
-        String path = normalizePath(httpReq.getRequestURI());
+        String route = normalizePath(httpReq.getServletPath());
         long startMs = System.currentTimeMillis();
 
+        boolean failed = true;
         try {
             chain.doFilter(req, res);
+            failed = false;
         } finally {
             long durationMs = System.currentTimeMillis() - startMs;
-            int status = httpRes.getStatus();
+            int status = failed ? 500 : httpRes.getStatus();
+            // unknown URLs share one label so the metric maps stay bounded
+            String path = status == 404 ? "other" : route;
             globalRequests.incrementAndGet();
             requestCounts .computeIfAbsent(path, k -> new AtomicLong()).incrementAndGet();
             totalLatencyMs.computeIfAbsent(path, k -> new AtomicLong()).addAndGet(durationMs);
@@ -113,15 +117,8 @@ public class ObservabilityFilter implements Filter {
         return sb.toString();
     }
 
-    private String normalizePath(String uri) {
-        if (uri == null) return "/";
-        // Strip context path, collapse dynamic segments
-        if (uri.startsWith("/api")) return "/api";
-        if (uri.endsWith(".jsp")) {
-            int slash = uri.lastIndexOf('/');
-            return slash >= 0 ? uri.substring(slash) : uri;
-        }
-        if (uri.endsWith("Servlet")) return uri;
-        return uri.length() > 30 ? uri.substring(0, 30) : uri;
+    static String normalizePath(String servletPath) {
+        if (servletPath == null || servletPath.isEmpty()) return "/";
+        return servletPath;
     }
 }
