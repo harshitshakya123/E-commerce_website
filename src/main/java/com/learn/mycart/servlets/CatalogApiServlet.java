@@ -37,6 +37,13 @@ public class CatalogApiServlet extends HttpServlet {
             return;
         }
 
+        if (!"/products".equals(path)) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            out.print("{\"error\":\"Not found\"}");
+            out.flush();
+            return;
+        }
+
         try {
             SessionFactory factory = FactoryProvider.getFactory();
             if (factory == null) {
@@ -68,7 +75,8 @@ public class CatalogApiServlet extends HttpServlet {
             out.print(json.toString());
         } catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            out.print("{\"error\":\"" + escapeJson(e.getMessage() != null ? e.getMessage() : "Internal Error") + "\"}");
+            log("Failed to list products", e);
+            out.print("{\"error\":\"Internal Error\"}");
         }
         out.flush();
     }

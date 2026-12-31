@@ -29,10 +29,10 @@ public class CategoryDao {
 
 	public List<Category> getCategories()
 	{
-		Session s=this.factory.openSession();
-		Query<Category>  query= s.createQuery("from Category");
-	     List<Category>list= query.list()	;
-		return list;
+		try (Session s = this.factory.openSession()) {
+			Query<Category> query = s.createQuery("from Category", Category.class);
+			return query.list();
+		}
 	}
 	public Category getCategoryById(int cid)
 	{
