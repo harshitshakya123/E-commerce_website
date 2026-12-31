@@ -59,12 +59,10 @@ To satisfy the < 150 lines independent REST API requirement, a new servlet was a
 
 **`CatalogApiServlet.java`** (86 lines):
 - Registered at `/api/*`  
-- `GET /api/health` — returns JSON health status and DB connectivity check  
+- `GET /api/health` — returns a JSON liveness status (it does not query the database)  
 - `GET /api/products` — returns JSON array of all products from DB  
 
 This servlet is fully self-contained and does not modify any existing functionality. It reuses existing DAO classes.
-
-> **Instructor Question:** Please confirm whether the < 150 lines criterion applies to the new REST API component only (satisfied at 86 lines), or to the entire application backend (which exceeds 150 lines as the existing application had substantial pre-existing code).
 
 ---
 
@@ -127,7 +125,7 @@ All tests run without a database connection, using mocking and isolated unit log
 
 **Verified:** Both containers reached `healthy` status. HTTP tests passed:
 - `GET /` → 200 (home page)
-- `GET /api/health` → `{"status":"UP","database":"CONNECTED",...}`
+- `GET /api/health` → `{"status":"UP","service":"mycart-catalog-api",...}`
 - `GET /api/products` → `[]`
 
 ---
@@ -158,7 +156,7 @@ Intercepts all requests at `/*`. Records:
 - Per-path request count (`ConcurrentHashMap<String, AtomicLong>`)
 - Per-path total latency
 - Per-path error count (HTTP 5xx)
-- Injects `X-Trace-ID` response header (8-char hex, unique per request)
+- Injects `X-Trace-ID` response header (16-char hex, unique per request)
 - Writes structured JSON log to stdout per request
 
 ### MetricsServlet
