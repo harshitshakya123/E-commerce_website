@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyCart Observability Dashboard</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; background: #f4f6f8; color: #1f2933; margin: 0; padding: 24px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p.sub { color: #616e7c; margin: 0 0 20px; font-size: 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .card .label { font-size: 12px; text-transform: uppercase; color: #616e7c; letter-spacing: .5px; }
+    .card .value { font-size: 28px; font-weight: bold; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #e4e7eb; font-size: 14px; }
+    th { background: #eef2f6; }
+    pre { background: #1f2933; color: #d9e2ec; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12px; }
+    .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>MyCart Observability Dashboard</h1>
+  <p class="sub">Live data from <code>/metrics</code> — refresh every 5 seconds. <span id="status"></span></p>
+
+  <div class="cards">
+    <div class="card"><div class="label">Total requests</div><div class="value" id="total">-</div></div>
+    <div class="card"><div class="label">5xx errors</div><div class="value" id="errors">-</div></div>
+    <div class="card"><div class="label">Avg response time (ms)</div><div class="value" id="avg">-</div></div>
+    <div class="card"><div class="label">Uptime (s)</div><div class="value" id="uptime">-</div></div>
+  </div>
+
+  <table>
+    <thead><tr><th>Path</th><th>Requests</th><th>Total latency (ms)</th><th>Avg latency (ms)</th><th>5xx errors</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5">Loading...</td></tr></tbody>
+  </table>
+
+  <h3>Raw Prometheus metrics</h3>
+  <pre id="raw">Loading...</pre>
+
+  <script>
+    function parseMetrics(text) {
+      var out = { requests: {}, latency: {}, errors: {}, global: 0, uptime: 0 };
+      text.split('\n').forEach(function (line) {
+        if (line.indexOf('#') === 0 || !line.trim()) return;
+        var m = line.match(/^([a-z_]+)(?:\{path="([^"]+)"\})?\s+([0-9.]+)/);
+        if (!m) return;
+        var name = m[1], path = m[2], val = parseFloat(m[3]);
+        if (name === 'mycart_requests_global_total') out.global = val;
+        else if (name === 'mycart_uptime_seconds') out.uptime = val;
+        else if (name === 'mycart_requests_total' && path) out.requests[path] = val;
+        else if (name === 'mycart_request_duration_ms_total' && path) out.latency[path] = val;
+        else if (name === 'mycart_errors_total' && path) out.errors[path] = val;
+      });
+      return out;
+    }
+
+    function refresh() {
+      fetch('/metrics', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(function (text) {
+          var m = parseMetrics(text);
+          document.getElementById('raw').textContent = text;
+          document.getElementById('total').textContent = m.global;
+          document.getElementById('uptime').textContent = Math.round(m.uptime);
+
+          var paths = Object.keys(m.requests).sort();
+          var totalErrors = 0, totalLatency = 0, totalCount = 0;
+          var rows = paths.map(function (p) {
+            var count = m.requests[p];
+            var lat = m.latency[p] || 0;
+            var err = m.errors[p] || 0;
+            totalErrors += err; totalLatency += lat; totalCount += count;
+            return '<tr><td>' + p + '</td><td>' + count + '</td><td>' + lat + '</td><td>' +
+              (count ? Math.round(lat / count) : 0) + '</td><td class="' + (err ? 'err' : '') + '">' + err + '</td></tr>';
+          });
+          document.getElementById('rows').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="5">No requests yet.</td></tr>';
+          document.getElementById('errors').textContent = totalErrors;
+          document.getElementById('avg').textContent = totalCount ? Math.round(totalLatency / totalCount) : 0;
+          document.getElementById('status').textContent = 'Last update: ' + new Date().toLocaleTimeString();
+        })
+        .catch(function (e) {
+          document.getElementById('status').textContent = 'Cannot load /metrics: ' + e.message;
+        });
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>

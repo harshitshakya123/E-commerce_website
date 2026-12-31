@@ -4,17 +4,39 @@
 
 <web-app>
   <display-name>Archetype Created Web Application</display-name>
+
+  <!-- ============================================================ -->
+  <!-- Observability Filter: wraps all requests for metrics/tracing  -->
+  <!-- ============================================================ -->
+  <filter>
+    <filter-name>ObservabilityFilter</filter-name>
+    <filter-class>com.learn.mycart.filter.ObservabilityFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>ObservabilityFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <!-- ============================================================ -->
+  <!-- Metrics Servlet: Prometheus text format at /metrics           -->
+  <!-- ============================================================ -->
+  <servlet>
+    <servlet-name>MetricsServlet</servlet-name>
+    <servlet-class>com.learn.mycart.servlets.MetricsServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>MetricsServlet</servlet-name>
+    <url-pattern>/metrics</url-pattern>
+  </servlet-mapping>
+
+  <!-- ============================================================ -->
+  <!-- Application Servlets                                          -->
+  <!-- ============================================================ -->
   <servlet>
   	<servlet-name>RegisterServlet</servlet-name>
   	<display-name>RegisterServlet</display-name>
   	<description></description>
   	<servlet-class>com.learn.mycart.servlets.RegisterServlet</servlet-class>
-  </servlet>
-  <servlet>
-  	<servlet-name>Login</servlet-name>
-  	<display-name>Login</display-name>
-  	<description></description>
-  	<servlet-class>com.learn.mycart.servlets.Login</servlet-class>
   </servlet>
   <servlet>
   	<servlet-name>LoginServlet</servlet-name>
@@ -45,16 +67,12 @@
   	<url-pattern>/RegisterServlet</url-pattern>
   </servlet-mapping>
   <servlet-mapping>
-  	<servlet-name>Login</servlet-name>
+  	<servlet-name>LoginServlet</servlet-name>
   	<url-pattern>/Login</url-pattern>
   </servlet-mapping>
   <servlet-mapping>
   	<servlet-name>LoginServlet</servlet-name>
   	<url-pattern>/LoginServlet</url-pattern>
-  </servlet-mapping>
-  <servlet-mapping>
-  	<servlet-name>LogoutServlet</servlet-name>
-  	<url-pattern>/LogoutServlet</url-pattern>
   </servlet-mapping>
   <servlet-mapping>
   	<servlet-name>ProductOperationServlet</servlet-name>
@@ -63,6 +81,16 @@
   <servlet-mapping>
   	<servlet-name>ProductDao</servlet-name>
   	<url-pattern>/ProductDao</url-pattern>
+  </servlet-mapping>
+  
+  <servlet>
+  	<servlet-name>CatalogApiServlet</servlet-name>
+  	<display-name>CatalogApiServlet</display-name>
+  	<servlet-class>com.learn.mycart.servlets.CatalogApiServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+  	<servlet-name>CatalogApiServlet</servlet-name>
+  	<url-pattern>/api/*</url-pattern>
   </servlet-mapping>
   
 </web-app>

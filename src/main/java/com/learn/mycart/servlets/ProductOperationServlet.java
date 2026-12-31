@@ -1,9 +1,11 @@
 package com.learn.mycart.servlets;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
@@ -17,6 +19,7 @@ import com.learn.mycart.dao.CategoryDao;
 import com.learn.mycart.dao.ProductDao;
 import com.learn.mycart.entities.Category;
 import com.learn.mycart.entities.Product;
+import com.learn.mycart.entities.User;
 import com.learn.mycart.helper.FactoryProvider;
 
 
@@ -27,7 +30,17 @@ public class ProductOperationServlet extends HttpServlet {
 	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
+		Object current = request.getSession().getAttribute("current-user");
+		if (!isAdmin(current)) {
+			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+			return;
+		}
+
 		String op = request.getParameter("operation");
+		if (op == null) {
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
 
 		if (op.trim().equals("addCategory")) {
 			String title = request.getParameter("catTitle");
@@ -66,7 +79,8 @@ public class ProductOperationServlet extends HttpServlet {
 			p.setpPrice(pPrice);
 			p.setpDiscount(pDiscount);
 			p.setpQuantity(pQuantity);
-			p.setpPhoto(part.getSubmittedFileName());
+			String fileName=safeFileName(part.getSubmittedFileName());
+			p.setpPhoto(fileName);
 			
 			
 			//get category by id
@@ -84,21 +98,9 @@ public class ProductOperationServlet extends HttpServlet {
 			
 			//find out the path to uploaad photo
 			
-			try {
-				String path=request.getRealPath("img")+File.separator+"products"+File.separator+part.getSubmittedFileName();
-				
-				FileOutputStream fos= new FileOutputStream(path);
-				
-				InputStream is= part.getInputStream();
-				
-				
-				byte []data=new byte[is.available()];
-				is.read(data);
-				
-				//writing the data
-				fos.write(data);
-				fos.close();
-				
+			try (InputStream is = part.getInputStream()) {
+				String path=request.getRealPath("img")+File.separator+"products"+File.separator+fileName;
+				Files.copy(is, Paths.get(path), StandardCopyOption.REPLACE_EXISTING);
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
@@ -115,6 +117,16 @@ public class ProductOperationServlet extends HttpServlet {
 			
 		}
 
+	}
+
+	static boolean isAdmin(Object user) {
+		return user instanceof User && "admin".equals(((User) user).getUserType());
+	}
+
+	static String safeFileName(String submitted) {
+		String name = submitted == null ? "" : submitted.replace('\\', '/');
+		name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._-]", "_");
+		return name.isEmpty() || name.startsWith(".") ? "upload" + name : name;
 	}
 
 }
