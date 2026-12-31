@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mycart-config
+  namespace: mycart
+data:
+  DB_HOST: "mycart-mysql"
+  DB_PORT: "3306"
+  DB_NAME: "mycart"
+  DB_URL: "jdbc:mysql://mycart-mysql:3306/mycart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true"
+  MYSQL_DATABASE: "mycart"
