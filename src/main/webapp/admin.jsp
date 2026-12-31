@@ -10,6 +10,7 @@
 	if (user == null) {
 		session.setAttribute("message", "You are not logged in !! Login first");
 		response.sendRedirect("login.jsp");
+		return;
 	} else {
 		if (user.getUserType().equals("normal")) {
 			session.setAttribute("message", "You are not Admin !! Do not access this page");
