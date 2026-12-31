@@ -48,29 +48,20 @@ public class ProductDao {
 	
 	public List<Product> getAllProducts()
 	{
-	 Session s=	this.factory.openSession();
-	 Query query =s.createQuery("from Product");
-	 List<Product> list=query.list();
-	 return  list;
-
+		try (Session s = this.factory.openSession()) {
+			Query<Product> query = s.createQuery("from Product", Product.class);
+			return query.list();
+		}
 	}
-	
+
 	//get all products of given category
 	public List<Product> getAllProductsById(int cid)
 	{
-	 Session s=	this.factory.openSession();
-	 Query query =s.createQuery("from Product as p where p.category.categoryId=:id");
-	 query.setParameter("id", cid);
-	 List<Product> list=query.list();
-	 return  list;
-
-	}
-	
-	
-	
-	
-	
-	
-	
+		try (Session s = this.factory.openSession()) {
+			Query<Product> query = s.createQuery("from Product as p where p.category.categoryId=:id", Product.class);
+			query.setParameter("id", cid);
+			return query.list();
+		}
 	}
 
+}
